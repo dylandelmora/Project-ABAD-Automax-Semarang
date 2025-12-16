@@ -1,4 +1,5 @@
 "use client";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -121,7 +122,7 @@ export default function AddMobilPage() {
           <div>
             <label htmlFor="platMobil" className="block text-sm font-medium text-gray-700 mb-1">
               Plat Mobil
-            </label>
+            </label>F
             <input
               type="text" id="platMobil" value={formData.platMobil} onChange={handleChange}
               placeholder="Contoh: H 1234 BS"

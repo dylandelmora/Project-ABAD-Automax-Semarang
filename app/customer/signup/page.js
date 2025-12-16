@@ -1,12 +1,27 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation"; // Import useRouter
+// import Link from "next/link"; // Uncomment di project Next.js asli
+// import { useRouter } from "next/navigation"; // Uncomment di project Next.js asli
 import { ArrowLeft, Info, Eye, EyeOff } from "lucide-react";
+
+// --- MOCK UNTUK PREVIEW (HAPUS BAGIAN INI DI PROJECT ASLI) ---
+const Link = ({ href, children, className }) => (
+  <a href={href} className={className}>{children}</a>
+);
+const useRouter = () => ({
+  push: (url) => { window.location.href = url }
+});
+// -------------------------------------------------------------
+
+// GANTI URL INI SESUAI ALAMAT BACKEND ANDA
+// Jika tes di HP, gunakan URL Ngrok atau IP Address Laptop (http://192.168.x.x:4000)
+// Jangan gunakan localhost jika akses dari HP
+const API_BASE_URL = 'https://unrespected-toweringly-jayleen.ngrok-free.dev'; 
+// const API_BASE_URL = 'http://localhost:4000'; // Gunakan ini hanya jika tes di Laptop yang sama
 
 export default function SignUpPage() {
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const router = useRouter(); // Inisialisasi router
+  const router = useRouter(); 
 
   // State untuk menyimpan data form
   const [formData, setFormData] = useState({
@@ -17,26 +32,25 @@ export default function SignUpPage() {
     passwordCustomer: "",
   });
 
-  // State untuk loading dan error
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Fungsi untuk menangani perubahan input
   const handleChange = (e) => {
     setFormData({
       ...formData,
-      [e.target.id]: e.target.value, // Gunakan 'id' untuk mencocokkan state
+      [e.target.id]: e.target.value,
     });
   };
 
-  // Fungsi untuk menangani submit form
   const handleSubmit = async (e) => {
     e.preventDefault(); 
     setLoading(true);
     setError(null);
 
     try {
-      const res = await fetch('https://unrespected-toweringly-jayleen.ngrok-free.dev/api/auth/register', {
+      console.log("Mengirim data ke:", `${API_BASE_URL}/api/auth/register`); // Debugging URL
+
+      const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -44,19 +58,38 @@ export default function SignUpPage() {
         body: JSON.stringify(formData),
       });
 
+      // Cek apakah response berupa JSON
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("Server tidak merespon dengan JSON. Cek URL API atau koneksi internet.");
+      }
+
       const data = await res.json();
 
       if (!res.ok) {
-        // Jika server mengembalikan error (cth: email sudah ada)
-        throw new Error(data.message || 'Terjadi kesalahan');
+        throw new Error(data.message || 'Terjadi kesalahan pada server');
       }
 
-      // Registrasi berhasil
-      alert('Registrasi berhasil! Silakan login.');
-      router.push(`/customer/add-mobil?id_customer=${data.idCustomer}`);
+      // --- LOGIC BARU: MENANGANI MERGE ACCOUNT ---
+      if (data.isMerge) {
+          // KASUS 1: Akun Walk-in (Data Lama Ditemukan)
+          alert(data.message); 
+          
+          // Redirect ke Login karena data mobil sudah ada
+          router.push('/customer/login'); 
+      } else {
+          // KASUS 2: Customer Baru Murni
+          alert('Registrasi berhasil! Silakan lengkapi data kendaraan Anda.');
+          // Arahkan ke form tambah mobil
+          router.push(`/customer/add-mobil?id_customer=${data.idCustomer}`);
+      }
 
     } catch (err) {
-      setError(err.message);
+      console.error("Error Sign Up:", err);
+      // Pesan error lebih ramah user
+      setError(err.message === "Failed to fetch" 
+        ? "Gagal menghubungi server. Pastikan koneksi internet lancar dan URL API benar." 
+        : err.message);
     } finally {
       setLoading(false);
     }
@@ -74,14 +107,13 @@ export default function SignUpPage() {
         </button>
       </header>
 
-      {/* Bungkus 'main' dan 'footer' dengan <form> */}
       <form onSubmit={handleSubmit}>
         <main className="p-6 flex-grow">
           <div className="bg-white p-1.5 rounded-lg flex shadow-sm border border-gray-200">
             <Link href="/customer/login" className="w-1/2 text-center py-2 rounded-md text-gray-500 font-semibold">
               Login
             </Link>
-            <Link href="/signup" className="w-1/2 text-center py-2 rounded-md bg-red-600 text-white font-semibold shadow">
+            <Link href="/customer/signup" className="w-1/2 text-center py-2 rounded-md bg-red-600 text-white font-semibold shadow">
               Sign up
             </Link>
           </div>
@@ -94,7 +126,7 @@ export default function SignUpPage() {
               </label>
               <input
                 type="email"
-                id="emailCustomer" // Ubah ID
+                id="emailCustomer"
                 placeholder="email@contoh.com"
                 className="w-full p-3 border border-gray-300 text-black rounded-md shadow-sm focus:ring-red-500 focus:border-red-500"
                 onChange={handleChange}
@@ -111,7 +143,7 @@ export default function SignUpPage() {
               <div className="relative">
                 <input
                   type={passwordVisible ? "text" : "password"}
-                  id="passwordCustomer" // Ubah ID
+                  id="passwordCustomer"
                   placeholder="••••••••"
                   className="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 text-black focus:border-red-500"
                   onChange={handleChange}
@@ -135,7 +167,7 @@ export default function SignUpPage() {
               </label>
               <input
                 type="text"
-                id="namaCustomer" // Ubah ID
+                id="namaCustomer"
                 placeholder="Nama Anda"
                 className="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 text-black focus:border-red-500"
                 onChange={handleChange}
@@ -151,11 +183,12 @@ export default function SignUpPage() {
               </label>
               <input
                 type="tel"
-                id="noTlpCustomer" // Ubah ID
+                id="noTlpCustomer"
                 placeholder="08xxxxxxxxxx"
                 className="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black"
                 onChange={handleChange}
                 value={formData.noTlpCustomer}
+                required 
               />
             </div>
 
@@ -166,7 +199,7 @@ export default function SignUpPage() {
               </label>
               <input
                 type="text"
-                id="alamatCustomer" // Ubah ID
+                id="alamatCustomer"
                 placeholder="Alamat lengkap Anda"
                 className="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-red-500 focus:border-red-500 text-black"
                 onChange={handleChange}
@@ -177,15 +210,14 @@ export default function SignUpPage() {
         </main>
 
         <footer className="p-6 pt-0">
-          {/* Tampilkan pesan error jika ada */}
           {error && <p className="text-red-600 text-sm text-center mb-2">{error}</p>}
           
           <button
-            type="submit" // Ubah type menjadi "submit"
+            type="submit"
             className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:bg-red-700 transition-colors disabled:bg-gray-400"
-            disabled={loading} // Disable tombol saat loading
+            disabled={loading}
           >
-            {loading ? 'Mendaftar...' : 'Next'}
+            {loading ? 'Mendaftar...' : 'Sign Up'}
           </button>
           
           <p className="text-center text-xs text-gray-500 my-4">Or</p>
